@@ -1,98 +1,202 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from "react";
+import {
+  ImageBackground,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+export default function Home() {
+  // 🔢 Valor atual do visor
+  const [valor, setValor] = useState("0");
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
+  // 🧾 Expressão completa (ex: 45 - 3 * 2)
+  const [expressao, setExpressao] = useState("");
+
+  // 🔄 Controla quando limpar visor ao digitar
+  const [limparTela, setLimparTela] = useState(false);
+
+  // 👉 Adiciona número
+  function adicionarNumero(numero) {
+    if (valor === "0" || limparTela) {
+      setValor(numero);
+      setExpressao((prev) => prev + numero);
+      setLimparTela(false);
+    } else {
+      setValor(valor + numero);
+      setExpressao((prev) => prev + numero);
+    }
   }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
+
+  // 👉 Adiciona operador (+ - * /)
+  function escolherOperacao(op) {
+    setExpressao((prev) => prev + " " + op + " ");
+    setLimparTela(true);
   }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+
+  // 👉 Calcula respeitando prioridade matemática
+  function calcular() {
+    try {
+      const resultado = eval(expressao); // 🧠 resolve tudo corretamente
+
+      setValor(String(resultado));
+      setExpressao(expressao + " =");
+      setLimparTela(true);
+    } catch {
+      setValor("Erro");
+    }
+  }
+
+  // 👉 Limpa tudo
+  function limpar() {
+    setValor("0");
+    setExpressao("");
+    setLimparTela(false);
+  }
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <View style={styles.container}>
+      <ImageBackground
+        source={require("./fundo.jpg")}
+        style={styles.calculadora}
+        imageStyle={{ borderRadius: 20 }}
+        resizeMode="cover"
+      >
+        {/* 📺 Visor */}
+        <View style={styles.visor}>
+          <Text style={styles.expressao}>{expressao}</Text>
+          <Text style={styles.textoVisor}>{valor}</Text>
+        </View>
+
+        {/* 🔘 Botões */}
+        <View style={styles.botoes}>
+          {/* Linha 1 */}
+          <View style={styles.linha}>
+            <Botao texto="C" onPress={limpar} operador />
+            <Botao texto="/" onPress={() => escolherOperacao("/")} operador />
+            <Botao texto="*" onPress={() => escolherOperacao("*")} operador />
+            <Botao texto="-" onPress={() => escolherOperacao("-")} operador />
+          </View>
+
+          {/* Linha 2 */}
+          <View style={styles.linha}>
+            <Botao texto="7" onPress={() => adicionarNumero("7")} />
+            <Botao texto="8" onPress={() => adicionarNumero("8")} />
+            <Botao texto="9" onPress={() => adicionarNumero("9")} />
+            <Botao texto="+" onPress={() => escolherOperacao("+")} operador />
+          </View>
+
+          {/* Linha 3 */}
+          <View style={styles.linha}>
+            <Botao texto="4" onPress={() => adicionarNumero("4")} />
+            <Botao texto="5" onPress={() => adicionarNumero("5")} />
+            <Botao texto="6" onPress={() => adicionarNumero("6")} />
+            <Botao texto="=" onPress={calcular} operador />
+          </View>
+
+          {/* Linha 4 */}
+          <View style={styles.linha}>
+            <Botao texto="1" onPress={() => adicionarNumero("1")} />
+            <Botao texto="2" onPress={() => adicionarNumero("2")} />
+            <Botao texto="3" onPress={() => adicionarNumero("3")} />
+          </View>
+
+          {/* Linha 5 */}
+          <View style={styles.linha}>
+            <Botao texto="0" onPress={() => adicionarNumero("0")} grande />
+          </View>
+        </View>
+      </ImageBackground>
+    </View>
   );
 }
 
-export default function HomeScreen() {
+// 🔥 Botão reutilizável
+function Botao({ texto, onPress, operador, grande }) {
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <TouchableOpacity
+      style={[
+        styles.botao,
+        operador && styles.botaoOperador,
+        grande && styles.botaoGrande,
+      ]}
+      onPress={onPress}
+      activeOpacity={0.7}
+    >
+      <Text style={styles.textoBotao}>{texto}</Text>
+    </TouchableOpacity>
   );
 }
 
+// 🎨 Estilos
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#111",
   },
-  safeArea: {
+
+  calculadora: {
+    width: "95%",
+    padding: 15,
+    borderRadius: 20,
+    overflow: "hidden",
+  },
+
+  visor: {
+    width: "100%",
+    height: 100,
+    backgroundColor: "#000",
+    justifyContent: "center",
+    alignItems: "flex-end",
+    padding: 20,
+    borderRadius: 15,
+    marginBottom: 10,
+  },
+
+  expressao: {
+    color: "#aaa",
+    fontSize: 18,
+  },
+
+  textoVisor: {
+    color: "#fff",
+    fontSize: 42,
+    fontWeight: "bold",
+  },
+
+  botoes: {
+    width: "100%",
+  },
+
+  linha: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+
+  botao: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    margin: 5,
+    backgroundColor: "#333",
+    padding: 18,
+    borderRadius: 12,
+    alignItems: "center",
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+
+  botaoGrande: {
+    flex: 2,
   },
-  title: {
-    textAlign: 'center',
+
+  botaoOperador: {
+    backgroundColor: "#ff9500",
   },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+
+  textoBotao: {
+    color: "#fff",
+    fontSize: 24,
+    fontWeight: "bold",
   },
 });
